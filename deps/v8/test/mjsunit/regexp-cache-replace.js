@@ -1,4 +1,4 @@
-// Copyright 2006-2008 the V8 project authors. All rights reserved.
+// Copyright 2010 the V8 project authors. All rights reserved.
 // Redistribution and use in source and binary forms, with or without
 // modification, are permitted provided that the following conditions are
 // met:
@@ -25,20 +25,12 @@
 // (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-#ifndef GAY_SHORTEST_H_
-#define GAY_SHORTEST_H_
+// Tests that regexp caching isn't messing things up.
 
-namespace v8 {
-namespace internal {
-
-struct GayShortest {
-  double v;
-  const char* representation;
-  int decimal_point;
-};
-
-Vector<const GayShortest> PrecomputedShortestRepresentations();
-
-} }  // namespace v8::internal
-
-#endif  // GAY_SHORTEST_H_
+var re1 = /(o)/g;
+assertEquals("FxxBar", "FooBar".replace(re1, "x"));
+assertEquals("o", RegExp.$1);
+assertTrue(/(x)/.test("abcxdef"));
+assertEquals("x", RegExp.$1);
+assertEquals("FxxBar", "FooBar".replace(re1, "x"));
+assertEquals("o", RegExp.$1);
