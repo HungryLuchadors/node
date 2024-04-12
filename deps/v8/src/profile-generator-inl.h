@@ -25,31 +25,64 @@
 // (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-#ifndef V8_GRISU3_H_
-#define V8_GRISU3_H_
+#ifndef V8_PROFILE_GENERATOR_INL_H_
+#define V8_PROFILE_GENERATOR_INL_H_
+
+#include "profile-generator.h"
 
 namespace v8 {
 namespace internal {
 
-// Grisu3 will produce at most kGrisu3MaximalLength digits. This does not
-// include the terminating '\0' character.
-static const int kGrisu3MaximalLength = 17;
 
-// Provides a decimal representation of v.
-//   v must satisfy v != 0 and it must not be Infinity or NaN.
-// Returns true if it succeeds, otherwise the result can not be trusted.
-// There will be *length digits inside the buffer followed by a null terminator.
-// If the function returns true then
-//   v == (double) (buffer * 10^(decimal-point - length)).
-// The digits in the buffer are the shortest representation possible: no
-// 0.099999999999 instead of 0.1.
-// The last digit will be closest to the actual v. That is, even if several
-// digits might correctly yield 'v' when read again, the buffer will contain the
-// one closest to v.
-// The variable 'sign' will be '0' if the given number is positive, and '1'
-//   otherwise.
-bool grisu3(double d, char* buffer, int* sign, int* length, int* decimal_point);
+bool CodeEntry::is_js_function() {
+  return tag_ == Logger::FUNCTION_TAG
+      || tag_ == Logger::LAZY_COMPILE_TAG
+      || tag_ == Logger::SCRIPT_TAG;
+}
+
+
+StaticNameCodeEntry::StaticNameCodeEntry(Logger::LogEventsAndTags tag,
+                                         const char* name)
+    : CodeEntry(tag),
+      name_(name) {
+}
+
+
+ManagedNameCodeEntry::ManagedNameCodeEntry(Logger::LogEventsAndTags tag,
+                                           String* name,
+                                           const char* resource_name,
+                                           int line_number)
+    : CodeEntry(tag),
+      name_(name->ToCString(DISALLOW_NULLS, ROBUST_STRING_TRAVERSAL).Detach()),
+      resource_name_(resource_name),
+      line_number_(line_number) {
+}
+
+
+ProfileNode::ProfileNode(CodeEntry* entry)
+    : entry_(entry),
+      total_ticks_(0),
+      self_ticks_(0),
+      children_(CodeEntriesMatch) {
+}
+
+
+void CodeMap::AddCode(Address addr, CodeEntry* entry, unsigned size) {
+  CodeTree::Locator locator;
+  tree_.Insert(addr, &locator);
+  locator.set_value(CodeEntryInfo(entry, size));
+}
+
+
+void CodeMap::MoveCode(Address from, Address to) {
+  tree_.Move(from, to);
+}
+
+void CodeMap::DeleteCode(Address addr) {
+  tree_.Remove(addr);
+}
+
 
 } }  // namespace v8::internal
 
-#endif  // V8_GRISU3_H_
+#endif  // V8_PROFILE_GENERATOR_INL_H_
