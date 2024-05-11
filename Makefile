@@ -1,20 +1,36 @@
-BUILDTYPE ?= Release
+WAF=python tools/waf-light
 
-all: out/Makefile
-	$(MAKE) -f Makefile-nodegyp BUILDTYPE=$(BUILDTYPE)
-	-ln -fs out/Release/node node
-	-ln -fs out/Debug/node node_g
+web_root = ryan@nodejs.org:~/web/nodejs.org/
 
-out/Release/node: all
+#
+# Because we recursively call make from waf we need to make sure that we are
+# using the correct make. Not all makes are GNU Make, but this likely only
+# works with gnu make. To deal with this we remember how the user invoked us
+# via a make builtin variable and use that in all subsequent operations
+#
+export NODE_MAKE := $(MAKE)
 
-out/Makefile: node.gyp deps/uv/build/all.gyp 
-	tools/gyp_node -f make
+all: program
+	@-[ -f build/default/node ] && ls -lh build/default/node
+	@-[ -f build/debug/node_g ] && ls -lh build/debug/node_g
 
-clean:
-	rm -rf out
+all-progress:
+	@$(WAF) -p build
 
-distclean:
-	rm -rf out
+program:
+	@$(WAF) --product-type=program build
+
+staticlib:
+	@$(WAF) --product-type=cstaticlib build
+
+dynamiclib:
+	@$(WAF) --product-type=cshlib build
+
+install:
+	@$(WAF) install
+
+uninstall:
+	@$(WAF) uninstall
 
 test: all
 	python tools/test.py --mode=release simple message
@@ -241,49 +257,62 @@ test-uv-debug: all
 	NODE_USE_UV=1 python tools/test.py --mode=debug $(UVTEST)
 
 
+build/default/node: all
+
 apidoc_sources = $(wildcard doc/api/*.markdown)
-apidocs = $(addprefix out/,$(apidoc_sources:.markdown=.html))
+apidocs = $(addprefix build/,$(apidoc_sources:.markdown=.html))
 
-apidoc_dirs = out/doc out/doc/api/ out/doc/api/assets
+apidoc_dirs = build/doc build/doc/api/ build/doc/api/assets
 
-apiassets = $(subst api_assets,api/assets,$(addprefix out/,$(wildcard doc/api_assets/*)))
+apiassets = $(subst api_assets,api/assets,$(addprefix build/,$(wildcard doc/api_assets/*)))
 
 website_files = \
-	out/doc/index.html    \
-	out/doc/v0.4_announcement.html   \
-	out/doc/cla.html      \
-	out/doc/sh_main.js    \
-	out/doc/sh_javascript.min.js \
-	out/doc/sh_vim-dark.css \
-	out/doc/logo.png      \
-	out/doc/sponsored.png \
-  out/doc/favicon.ico   \
-	out/doc/pipe.css
+	build/doc/index.html    \
+	build/doc/v0.4_announcement.html   \
+	build/doc/cla.html      \
+	build/doc/sh_main.js    \
+	build/doc/sh_javascript.min.js \
+	build/doc/sh_vim-dark.css \
+	build/doc/logo.png      \
+	build/doc/sponsored.png \
+  build/doc/favicon.ico   \
+	build/doc/pipe.css
 
-doc: out/Release/node $(apidoc_dirs) $(website_files) $(apiassets) $(apidocs)
+doc: build/default/node $(apidoc_dirs) $(website_files) $(apiassets) $(apidocs)
 
 $(apidoc_dirs):
 	mkdir -p $@
 
-out/doc/api/assets/%: doc/api_assets/% out/doc/api/assets/
+build/doc/api/assets/%: doc/api_assets/% build/doc/api/assets/
 	cp $< $@
 
-out/doc/%: doc/%
+build/doc/%: doc/%
 	cp $< $@
 
-out/doc/api/%.html: doc/api/%.markdown out/Release/node $(apidoc_dirs) $(apiassets) tools/doctool/doctool.js
-	out/Release/node tools/doctool/doctool.js doc/template.html $< > $@
+build/doc/api/%.html: doc/api/%.markdown build/default/node $(apidoc_dirs) $(apiassets) tools/doctool/doctool.js
+	build/default/node tools/doctool/doctool.js doc/template.html $< > $@
 
-out/doc/%:
+build/doc/%:
 
 website-upload: doc
-	scp -r out/doc/* $(web_root)
+	scp -r build/doc/* $(web_root)
 
-docopen: out/doc/api/all.html
-	-google-chrome out/doc/api/all.html
+docopen: build/doc/api/all.html
+	-google-chrome build/doc/api/all.html
 
 docclean:
-	-rm -rf out/doc
+	-rm -rf build/doc
+
+clean:
+	$(WAF) clean
+	-find tools -name "*.pyc" | xargs rm -f
+
+distclean: docclean
+	-find tools -name "*.pyc" | xargs rm -f
+	-rm -rf build/ node node_g
+
+check:
+	@tools/waf-light check
 
 VERSION=$(shell git describe)
 TARNAME=node-$(VERSION)
@@ -293,7 +322,7 @@ dist: doc
 	git archive --format=tar --prefix=$(TARNAME)/ HEAD | tar xf -
 	mkdir -p $(TARNAME)/doc
 	cp doc/node.1 $(TARNAME)/doc/node.1
-	cp -r out/doc/api $(TARNAME)/doc/api
+	cp -r build/doc/api $(TARNAME)/doc/api
 	rm -rf $(TARNAME)/deps/v8/test # too big
 	rm -rf $(TARNAME)/doc/logos # too big
 	tar -cf $(TARNAME).tar $(TARNAME)
