@@ -31,6 +31,13 @@
 
 #define COUNTOF(a) (sizeof(a) / sizeof(a[0]))
 
+/* Used for the uv_fs_ functions */
+#define SET_REQ_RESULT(req, result)                                         \
+  req->result = result;                                                     \
+  if (result == -1) {                                                       \
+    req->errorno = errno;                                                   \
+  }
+
 /*
  * Subclass of uv_handle_t. Used for integration of c-ares.
  */
