@@ -35,3 +35,10 @@ int uv_tty_set_mode(uv_tty_t* tty, int mode) {
   assert(0 && "implement me");
   return -1;
 }
+
+
+int uv_is_tty(uv_file file) {
+  DWORD result;
+  int r = GetConsoleMode((HANDLE)_get_osfhandle(file), &result);
+  return r ? 1 : 0;
+}
