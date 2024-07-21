@@ -25,6 +25,7 @@ var assert = require('assert');
 var smalloc = process.binding('smalloc');
 var alloc = smalloc.alloc;
 var copyOnto = smalloc.copyOnto;
+var dispose = smalloc.dispose;
 var sliceOnto = smalloc.sliceOnto;
 
 
@@ -87,3 +88,11 @@ for (var i = 0; i < 6; i++) {
   assert.equal(c[i], i);
   assert.equal(c[i + 6], i * 2);
 }
+
+
+// test disposal
+
+var b = alloc({}, 5);
+dispose(b);
+for (var i = 0; i < 5; i++)
+  assert.equal(b[i], undefined);
