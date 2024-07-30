@@ -27,16 +27,17 @@
 #include "env.h"
 #include "uv.h"
 #include "v8.h"
+#include "weak-object.h"
 
 namespace node {
 
-class StatWatcher : public ObjectWrap {
+class StatWatcher : public WeakObject {
  public:
   static void Initialize(v8::Handle<v8::Object> target);
   inline Environment* env() const { return env_; }
 
  protected:
-  explicit StatWatcher(Environment* env);
+  StatWatcher(Environment* env, v8::Local<v8::Object> wrap);
   virtual ~StatWatcher();
 
   static void New(const v8::FunctionCallbackInfo<v8::Value>& args);
