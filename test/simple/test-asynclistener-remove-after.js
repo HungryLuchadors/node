@@ -19,14 +19,14 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 // USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-
 var common = require('../common');
 var assert = require('assert');
 var net = require('net');
 
 
 // TODO(trevnorris): Test has the flaw that it's not checking if the async
-// flag has been removed on the class instance.
+// flag has been removed on the class instance. Though currently there's
+// no way to do that.
 var listener = process.addAsyncListener(function() { });
 
 
