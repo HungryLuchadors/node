@@ -34,6 +34,6 @@
 #define UV_VERSION_MINOR 0
 #define UV_VERSION_PATCH 0
 #define UV_VERSION_IS_RELEASE 1
-#define UV_VERSION_SUFFIX "rc2"
+#define UV_VERSION_SUFFIX ""
 
 #endif /* UV_VERSION_H */
