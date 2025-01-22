@@ -15,9 +15,7 @@ const types = [
   'FloatLE',
   'FloatBE',
   'DoubleLE',
-  'DoubleBE',
-  'IntLE',
-  'IntBE',
+  'DoubleBE'
 ];
 
 const bench = common.createBenchmark(main, {
@@ -36,19 +34,11 @@ function main(conf) {
   const fn = `read${type}`;
 
   buff.writeDoubleLE(0, 0, noAssert);
-
-  var call;
-  if (fn === 'readIntLE' || fn === 'readIntBE') {
-    call = `buff.${fn}(0, 1, ${JSON.stringify(noAssert)})`;
-  } else {
-    call = `buff.${fn}(0, ${JSON.stringify(noAssert)})`;
-  }
-
-  const testFunction = new Function(
-    'buff',
-    `for (var i = 0; i !== ${len}; ++i) { ${call}; }`
-  );
-
+  const testFunction = new Function('buff', `
+    for (var i = 0; i !== ${len}; i++) {
+      buff.${fn}(0, ${JSON.stringify(noAssert)});
+    }
+  `);
   bench.start();
   testFunction(buff);
   bench.end(len / 1e6);
