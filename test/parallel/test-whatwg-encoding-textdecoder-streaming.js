@@ -1,8 +1,12 @@
 'use strict';
 
 // From: https://github.com/w3c/web-platform-tests/blob/fa9436d12c/encoding/textdecoder-streaming.html
+// TODO(joyeecheung): replace this with WPT
 
 const common = require('../common');
+
+if (!common.hasIntl)
+  common.skip('missing Intl');
 
 const assert = require('assert');
 
